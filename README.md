@@ -4,6 +4,15 @@ Turn a web page into Markdown, discover links across a site, or extract the same
 
 [API reference](https://fetchfox.ai/docs/api) · [Agent signup](https://fetchfox.ai/auth.md) · [MCP guide](https://fetchfox.ai/docs/mcp)
 
+## Install the 1.1 release
+
+The GitHub release is available now. While npm's latest tag points to 1.0.35, install the versioned release tarball to get the new SDK and CLI.
+
+```sh
+npm install https://github.com/fetchfox-ai/fetchfox/releases/download/v1.1.0/fetchfox-sdk-1.1.0.tgz
+npx fetchfox-sdk schema visit
+```
+
 ## Quick start
 
 Use Node.js 20.19+ on the 20.x line, or Node.js 22.12 and newer. You can explore the API before signing up.
