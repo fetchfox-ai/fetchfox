@@ -13,6 +13,16 @@ npm install https://github.com/fetchfox-ai/fetchfox/releases/download/v1.1.0/fet
 npx fetchfox-sdk schema visit
 ```
 
+## Agent skill
+
+Install the FetchFox skill in an agent project to give it instructions for choosing a scraping operation, extracting a batch of records, and resuming jobs.
+
+```sh
+npx skills add fetchfox-ai/fetchfox --skill fetchfox
+```
+
+[Read the skill](skills/fetchfox/SKILL.md)
+
 ## Quick start
 
 Use Node.js 20.19+ on the 20.x line, or Node.js 22.12 and newer. You can explore the API before signing up.
