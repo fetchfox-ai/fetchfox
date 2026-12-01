@@ -1,0 +1,57 @@
+{
+  "name": "fetchfox-sdk",
+  "version": "1.1.0",
+  "description": "FetchFox web scraping SDK and CLI. Visit pages as Markdown, crawl websites, and extract structured records.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "fetchfox": "./dist/cli.js",
+    "fetchfox-sdk": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fetchfox-ai/fetchfox.git"
+  },
+  "homepage": "https://fetchfox.ai",
+  "bugs": {
+    "url": "https://github.com/fetchfox-ai/fetchfox/issues"
+  },
+  "author": "FetchFox",
+  "license": "ISC",
+  "keywords": [
+    "web-scraping",
+    "markdown",
+    "structured-data",
+    "cli",
+    "typescript",
+    "ai-agents"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && tsc -p test/tsconfig.json && node --test test/*.test.mjs",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "commander": "^14.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "~5.9.3"
+  }
+}
