@@ -1,24 +1,12 @@
-import { FetchFox } from './client.js';
-import { defaults } from './transport.js';
-export { FetchFox, FetchFox as default } from './client.js';
-export { FetchFoxAPIError, configure, host, ws, apiKey } from './transport.js';
-export { Job } from './jobs.js';
-export type * from './types.js';
-
-const client = new FetchFox(defaults);
-export const {
-  visit,
-  extract,
-  crawl,
-  scrape,
-  plan,
-  agent,
-  jobs,
-  items,
-  user,
-  credits,
-  proxy,
-  urls,
-  agents,
-  call,
-} = client;
+export { FetchFox, type FetchFoxOptions, type UsesClient } from './client.js';
+export { Bot, type ExtractOptions, type ExtractResult } from './bot.js';
+export type { BuildOptions } from './build.js';
+export { APIError } from './client/APIError.js';
+export { connectBuildStream, type BuildStreamMessage } from './client/connectBuildStream.js';
+export type {
+  BotRunOptions,
+  Cost,
+  ExtractedItem,
+  ExtractionResult,
+} from './client/ExtractionStream.js';
+export type { InferenceEvent, LogMessageEvent, ToolEvent } from './events.js';

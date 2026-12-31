@@ -1,144 +1,99 @@
 # FetchFox
 
-Turn a web page into Markdown, discover links across a site, or extract the same fields from a batch of pages. Use the JavaScript/TypeScript client in an application or run the same operations from a shell with `npx`.
+Build and run web scraping bots from JavaScript or TypeScript. Get plain rows for your application and source citations for each field.
 
-[API reference](https://fetchfox.ai/docs/api) · [Agent signup](https://fetchfox.ai/auth.md) · [MCP guide](https://fetchfox.ai/docs/mcp)
+## Install
 
-## Install the 1.1 release
-
-The GitHub release is available now. While npm's latest tag points to 1.0.35, install the versioned release tarball to get the new SDK and CLI.
+Use Node.js 22.12 or newer. Install the [v2 package](https://github.com/fetchfox-ai/fetchfox/releases/tag/v2.0.0) and set `FETCHFOX_API_KEY` in your server environment. Get a key from [FetchFox](https://fetchfox.ai/). Builds and live extractions use credits.
 
 ```sh
-npm install https://github.com/fetchfox-ai/fetchfox/releases/download/v1.1.0/fetchfox-sdk-1.1.0.tgz
-npx fetchfox-sdk schema visit
+npm install https://github.com/fetchfox-ai/fetchfox/releases/download/v2.0.0/fetchfox-sdk-2.0.0.tgz
 ```
 
-## Agent skill
-
-Install the FetchFox skill in an agent project to give it instructions for choosing a scraping operation, extracting a batch of records, and resuming jobs.
-
-```sh
-npx skills add fetchfox-ai/fetchfox --skill fetchfox
-```
-
-[Read the skill](skills/fetchfox/SKILL.md)
-
-## Quick start
-
-Use Node.js 20.19+ on the 20.x line, or Node.js 22.12 and newer. You can explore the API before signing up.
-
-```sh
-npx --yes fetchfox-sdk schema visit
-```
-
-[Get an API key](https://fetchfox.ai/dashboard) and set `FETCHFOX_API_KEY` in your environment. An agent can use an owner-approved bearer token from [auth.md](https://fetchfox.ai/auth.md) for its permitted operations. Keep credentials on the server.
-
-```sh
-export FETCHFOX_API_KEY='your-key'
-npx --yes fetchfox-sdk visit https://fetchfox.ai/docs/mcp --output raw
-```
-
-That command prints the page as Markdown. Omit `--output raw` to get the full JSON response, including the job ID and reported metrics.
-
-## JavaScript and TypeScript
-
-```sh
-npm install fetchfox-sdk
-```
-
-Save this example as `example.mjs` and run `node example.mjs`.
+## Run an existing bot
 
 ```js
 import { FetchFox } from 'fetchfox-sdk';
 
-const fox = new FetchFox(); // Reads FETCHFOX_API_KEY
-const page = await fox.visit('https://fetchfox.ai/docs/mcp');
-console.log(page.results[0].markdown?.body);
-
-const { results } = await fox.extract(
-  [
-    'https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html',
-    'https://books.toscrape.com/catalogue/tipping-the-velvet_999/index.html',
-  ],
-  {
-    template: { title: 'Exact book title', price: 'Displayed price including currency' },
-    perPage: 'one',
-  },
-);
-console.table(results.items);
-```
-
-The package ships TypeScript declarations. If your application knows its record shape, pass a type argument such as `fox.extract<{ title: string; price: string }>(urls, options)`. Validate external data before relying on its shape. CommonJS projects can use `const { FetchFox } = require('fetchfox-sdk')` on the supported Node versions.
-
-### Long-running jobs
-
-```js
-const job = await fox.crawl.detach({
-  startUrls: ['https://books.toscrape.com/'],
-  pattern: 'https://books.toscrape.com/catalogue/*/index.html',
-  maxVisits: 3,
+const client = new FetchFox();
+const { items, records, cost } = await client.fox.githubTrending.extract({
+  trending: { language: 'python', since: 'weekly' },
+  limit: 5,
 });
-console.log(job.id, job.appUrl);
-const result = await job.wait({ timeoutMs: 120_000 });
-console.log(result.state, result.results?.hits);
+
+console.table(items);
+console.log(records[0]?.citations, cost.usd);
 ```
 
-Resume from another process with `fox.jobs.wait(id)`, check once with `fox.jobs.get(id)`, or request cancellation with `fox.jobs.stop(id)`. Waiting returns the terminal state, including failure. For extraction jobs, iterate records across accessible pages using `for await (const item of fox.jobs.iterateItems(id))`.
-
-| Task                 | Client                              | CLI                              |
-| -------------------- | ----------------------------------- | -------------------------------- |
-| Read page content    | `fox.visit(url)`                    | `visit URL --output raw`         |
-| Extract records      | `fox.extract(urls, { template })`   | `extract URL... --template JSON` |
-| Discover links       | `fox.crawl({ startUrls, pattern })` | `crawl URL --pattern PATTERN`    |
-| Discover and extract | `fox.scrape({ pattern, template })` | `scrape PATTERN --template JSON` |
-| Run a prompt         | `fox.agent({ prompt })`             | `agent "TASK"`                   |
-| Generate a plan      | `fox.plan({ url })`                 | `plan URL`                       |
-| Export job items     | `fox.jobs.export(id, 'csv')`        | `export ID --format csv`         |
-| Check credit balance | `fox.credits.balance.get()`         | `balance`                        |
-| Discover the API     | `fox.schema()`                      | `schema [OPERATION]`             |
-
-### Shell scripts and agents
-
-The CLI writes results to stdout and errors to stderr. Add `--json` for compact output and JSON errors. A nonzero exit code signals failure. The six data commands accept the API request body via `--input FILE` or `--input -` for stdin.
-
-```sh
-printf '%s\n' '{"url":"https://fetchfox.ai/docs/mcp","include":["markdown"]}' |
-  npx --yes fetchfox-sdk visit --input - --json
-
-npx --yes fetchfox-sdk extract \
-  https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html \
-  --template '{"title":"Exact book title","price":"Displayed price"}' \
-  --per-page one --detach
-```
-
-Use the returned `jobId` with `npx --yes fetchfox-sdk job JOB_ID --wait`. Stream an extraction job as JSON Lines with `npx --yes fetchfox-sdk items JOB_ID --all`, or write a CSV using `npx --yes fetchfox-sdk export JOB_ID > items.csv`. Run `npx --yes fetchfox-sdk --help` for the command list.
-
-For MCP-native agents, connect to `https://api.fetchfox.ai/mcp` over Streamable HTTP. Tool discovery, ping, and protocol help are public. [MCP setup](https://fetchfox.ai/docs/mcp) · [Machine-readable API catalog](https://fetchfox.ai/docs/tools.json)
-
-### Errors and configuration
-
-Create independent clients with `new FetchFox({ apiKey, timeoutMs, maxRetries })`. The default request timeout is 120 seconds. Transient GET failures are retried up to twice, respecting `Retry-After`. Paid job submissions are sent once. If a submission times out, inspect recent jobs before submitting again. Pass an `AbortSignal` to cancel a local wait or request. Use `jobs.stop(id)` to cancel server-side work.
+The SDK includes typed inputs, results and examples for 50 [official bots](https://fetchfox.ai/bots/fox). Use a bot's exact name for user-created bots. For names that collide with client methods or JavaScript properties, use the full path.
 
 ```js
-import { FetchFoxAPIError } from 'fetchfox-sdk';
+client.fox.githubTrending
+client.fox['github-trending']
+client.bot('fox/github-trending')
 
+const bot = client.bot('alice/job-listings');
+const { items } = await bot.extract({ urls: ['https://example.com/jobs'] });
+```
+
+## Build a bot
+
+Install Zod 4 with `npm install zod@4` for inferred TypeScript results. You can also provide a JSON Schema object directly.
+
+```js
+import { FetchFox } from 'fetchfox-sdk';
+import { z } from 'zod';
+
+const client = new FetchFox();
+const jobs = await client.build({
+  name: 'python-jobs',
+  sources: ['https://www.python.org/jobs/'],
+  visibility: 'private',
+  itemSchema: z.object({
+    title: z.string(),
+    company: z.string(),
+    location: z.string(),
+    url: z.string(),
+  }),
+});
+
+const { items } = await jobs.extract({ limit: 20 });
+console.log(items[0]?.title);
+```
+
+`build()` waits for the saved bot. The returned bot uses your example URLs when you omit an input mode. Supply `urls` for other pages, or set `fixedSource: true` at build time to restrict the bot to its configured sources. The API defaults to public visibility. Set `visibility: 'private'` explicitly for private data.
+
+- Add `guidelines` to describe what to collect, or `inputSchemas: { search: z.object({ q: z.string() }) }` to define a custom input. Then call `bot.extract({ search: { q: 'Python' }, limit: 5 })`.
+- Repeat a compatible build to reuse the saved bot. A conflicting definition raises an error. Use a fresh name to change the definition, `newOnly: true` to require a new bot, or `forceRebuild: true` to regenerate code for the same definition.
+- Pass `onProgress` to observe a build. Pass an `AbortSignal` as `signal` to stop waiting. The server may still complete a submitted build.
+
+## Stream rows
+
+```js
 try {
-  const balance = await fox.credits.balance.get();
-  console.log(balance.remaining);
-} catch (error) {
-  if (!(error instanceof FetchFoxAPIError)) throw error;
-  console.error(error.status, error.message);
+  const result = await jobs.extract(
+    { limit: 100 },
+    {
+      onItems: async batch => console.table(batch),
+      signal: AbortSignal.timeout(60_000),
+    },
+  );
+  console.log(result.items.length, result.cost);
+} finally {
+  client.close();
 }
 ```
 
-**Existing 1.0 clients** can continue using named exports such as `configure`, `visit`, and `jobs`, as well as object-style requests and `.detach()`. Prefer independent client instances when serving multiple users.
+Ordinary extractions use HTTP. Streaming callbacks open a shared WebSocket on demand. Each batch finishes processing before the next callback starts. Call `client.close()` when finished streaming.
+
+Each extraction returns `items` (plain data), `records` (the same data plus URL, timestamp, fingerprint and citations), and `cost` (USD or `null` in `cost.usd` when unavailable). Use `bot.fingerprint(item)` to compute a fingerprint separately.
+
+The client accepts `apiKey`, `host`, `basePath` and `timeoutMs` (default 15 minutes). The legacy `BAB_BUILDER_API_KEY` variable is also supported. Keep keys on the server. HTTP failures throw `APIError` with a numeric `status`.
 
 ## Development
 
-```sh
-npm ci
-npm test
-npm pack --dry-run
-```
+Run `npm ci` and `npm test`. The tests use local fixtures and require no credentials. The [examples](examples) make live calls. To refresh autocomplete, run `npm run generate -- path/to/catalog.json` with a JSON array of bot names, descriptions, URLs, item schemas (`schema`) and `inputSchemas`.
 
-Licensed under [ISC](./LICENSE).
+## Upgrading
+
+Version 2 replaces the v1 scraping client and CLI with the bot API. Existing CLI users can install `fetchfox-sdk@1.1.0` and use the [v1 documentation](https://github.com/fetchfox-ai/fetchfox/tree/v1.1.0). The [FetchFox plugin and skills](https://github.com/fetchfox-ai/skills) have their own repository.

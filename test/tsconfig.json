@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.json",
-  "compilerOptions": { "rootDir": ".", "noEmit": true },
-  "include": ["consumer.ts"]
+  "compilerOptions": { "noEmit": true, "rootDir": ".", "skipLibCheck": false },
+  "include": ["*.ts"]
 }

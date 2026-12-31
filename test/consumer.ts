@@ -1,21 +1,52 @@
-import FetchFox, { visit, type Receipt, type JobState } from 'fetchfox-sdk';
-const fox = new FetchFox();
-const page = await visit('https://example.com');
-const body: string | undefined = page.results[0].markdown?.body;
-const item = await fox.extract<{ title: string }>(['https://example.com'], {
-  template: { title: 'Page title' },
+import { FetchFox } from 'fetchfox-sdk';
+import { z } from 'zod';
+
+const client = new FetchFox();
+const input = { trending: { language: 'python', since: 'weekly' }, limit: 5 };
+for (const bot of [
+  client.fox.githubTrending,
+  client.fox['github-trending'],
+  client.bot('fox/github-trending'),
+]) {
+  const response = await bot.extract(input);
+  response.items[0].stars.toFixed();
+  response.records[0].data.fullName.toUpperCase();
+  // @ts-expect-error Invalid mode
+  await bot.extract({ unknown: {} });
+  // @ts-expect-error Required trending fields
+  await bot.extract({ trending: {} });
+  // @ts-expect-error One mode at a time
+  await bot.extract({ ...input, urls: [] });
+}
+await client.someone.myBot.extract({ query: 'coffee' });
+await client.bot('build/then').extract({});
+const jobs = await client.build({
+  name: 'jobs',
+  sources: ['https://example.com/jobs'],
+  itemSchema: z.object({ title: z.string() }),
+  inputSchemas: { search: z.object({ query: z.string() }) },
 });
-const title: string = item.results.items[0].title;
-const receipt: Receipt = await fox.visit({ url: 'https://example.com', detach: true });
-const run: JobState<{ hits: string[] }> = await (
-  await fox.crawl.detach({ pattern: 'https://example.com/*' })
-).wait();
-const job = await fox.extract<{ title: string }>({
-  url: 'https://example.com',
-  template: { title: 'Title' },
+await jobs.extract({ search: { query: 'developer' } });
+await jobs.extract({ urls: ['https://example.com'] });
+const result = await jobs.extract(
+  { limit: 10 },
+  {
+    onItems(items) {
+      items[0].title.toUpperCase();
+    },
+  }
+);
+result.items[0].title.toUpperCase();
+// @ts-expect-error Unknown output property
+result.items[0].missing;
+// @ts-expect-error Incorrect search field
+await jobs.extract({ search: { query: 1 } });
+const fixed = await client.build({
+  name: 'fixed',
+  sources: ['https://example.org'],
+  itemSchema: { type: 'object' },
+  fixedSource: true,
 });
-const actual: string = job.results.items[0].title;
-// @ts-expect-error Either url or urls may be supplied.
-fox.visit({ url: 'https://example.com', urls: ['https://example.com'] });
-// @ts-expect-error Extract requires a template.
-fox.extract({ url: 'https://example.com' });
+await fixed.extract();
+// @ts-expect-error Fixed sources reject URLs
+await fixed.extract({ urls: [] });
