@@ -71,7 +71,7 @@ export class Client {
       throw new Error('Expected a bot name in the form username/bot');
     }
     const slug = username === 'fox' && Object.hasOwn(aliases, name) ? aliases[name] : name;
-    return new Bot({ client: this, username, name: slug });
+    return new Bot({ client: this, username, name: slug }) as DynamicBot;
   }
 
   build<const S extends Schema, const I extends InputSchemas = {}, F extends boolean = false>(

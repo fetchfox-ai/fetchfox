@@ -50,3 +50,14 @@ const fixed = await client.build({
 await fixed.extract();
 // @ts-expect-error Fixed sources reject URLs
 await fixed.extract({ urls: [] });
+
+await jobs.search({ query: 'developer' });
+// @ts-expect-error Wrong field type
+await jobs.search({ query: 3 });
+(
+  await client.fox.reddit.subreddit({ subreddit: 'pics', sort: 'new' })
+).items[0].title.toUpperCase();
+await client.fox.xTwitter.profiles({ twitterHandles: ['NASA'] });
+await client.fox.redditPosts.urls({ urls: ['https://www.reddit.com/r/pics/'] });
+// @ts-expect-error Missing required fields
+await client.fox.reddit.subreddit({ sort: 'hot' });

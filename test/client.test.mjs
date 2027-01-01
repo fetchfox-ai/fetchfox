@@ -205,3 +205,37 @@ test('API failures and aborts propagate without retrying paid runs', async () =>
   await assert.rejects(bot.extract({}, { signal: AbortSignal.abort() }), { name: 'AbortError' });
   assert.equal(calls.length, 1);
 });
+
+test('flat input methods use the alias path and keep the extract response shape', async () => {
+  const calls = mockApi(output, output, output);
+  const client = new FetchFox(options);
+  const args = { subreddit: 'pics', sort: 'new', limit: 2 };
+  assert.equal(client.fox.reddit.then, undefined);
+  assert.equal(client.fox.reddit.build, undefined);
+  assert.deepEqual(await client.fox.redditPosts.subreddit(args), {
+    items: [record.data],
+    records: [record],
+    cost: output.cost,
+  });
+  await client.fox.xTwitter.urls({ urls: [source] });
+  await client.bot('alice/jobs').search({ query: 'developer' });
+  assert.deepEqual(
+    calls.map(([url, , body]) => [new URL(url).pathname, body]),
+    [
+      ['/api/bots/fox/reddit/subreddit', args],
+      ['/api/bots/fox/x-twitter/urls', { urls: [source] }],
+      ['/api/bots/alice/jobs/search', { query: 'developer' }],
+    ]
+  );
+});
+
+test('streaming methods restore the canonical input before opening a run', async () => {
+  const client = new FetchFox(options);
+  sockets((ws, message) => {
+    if (message.apiKey) return ws.receive({ type: 'ready' });
+    assert.deepEqual(message.input, { subreddit: { subreddit: 'pics', sort: 'new' }, limit: 1 });
+    ws.receive({ requestId: message.requestId, type: 'complete', count: 0, cost: output.cost });
+  });
+  await client.fox.reddit.subreddit({ subreddit: 'pics', sort: 'new', limit: 1 }, { onItems() {} });
+  client.close();
+});

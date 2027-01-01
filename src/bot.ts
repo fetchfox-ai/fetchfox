@@ -8,7 +8,67 @@ import {
   type FingerprintResult,
 } from './client/ExtractionStream.js';
 
-export type DynamicBot = Bot<Record<string, unknown>, Record<string, unknown>>;
+type DynamicItem = Record<string, unknown>;
+export type DynamicBot = Bot<DynamicItem, DynamicItem> &
+  Record<
+    string,
+    (
+      args: DynamicItem,
+      options?: ExtractOptions<DynamicItem>
+    ) => Promise<ExtractResult<DynamicItem>>
+  >;
+type Flat<K, V> = K extends 'urls'
+  ? { urls: V }
+  : Extract<keyof V, 'limit' | 'waitMs' | 'proxy' | 'onItems'> extends never
+    ? V
+    : { fields: V };
+type Reserved =
+  | 'then'
+  | 'toJSON'
+  | 'constructor'
+  | 'prototype'
+  | 'plan'
+  | 'build'
+  | 'runs'
+  | 'invites'
+  | 'heal'
+  | 'regenerate-description'
+  | 'get_run'
+  | 'get_bot'
+  | 'search_docs'
+  | 'fetch_docs'
+  | 'run'
+  | 'rebuild'
+  | 'refresh'
+  | 'metadata'
+  | 'input-help';
+export type InputMethods<T, M> = {
+  [K in Exclude<keyof M, keyof Bot | Reserved>]: (
+    args: Flat<K, M[K]> & { limit?: number },
+    options?: ExtractOptions<T>
+  ) => Promise<ExtractResult<T>>;
+};
+const reserved = new Set<Reserved>([
+  'then',
+  'toJSON',
+  'constructor',
+  'prototype',
+  'plan',
+  'build',
+  'runs',
+  'invites',
+  'heal',
+  'regenerate-description',
+  'get_run',
+  'get_bot',
+  'search_docs',
+  'fetch_docs',
+  'run',
+  'rebuild',
+  'refresh',
+  'metadata',
+  'input-help',
+]);
 export type ExtractOptions<T> = BotRunOptions & {
   onItems?: (items: T[]) => void | Promise<void>;
 };
@@ -33,6 +93,47 @@ export class Bot<T = Record<string, unknown>, Input extends object = Record<stri
     this.name = options.name;
     this.#client = options.client;
     this.#urls = options.urls;
+    return new Proxy(this, {
+      get(target, key) {
+        if (Reflect.has(target, key)) {
+          const val = Reflect.get(target, key, target);
+          return typeof val === 'function' && key !== 'constructor' ? val.bind(target) : val;
+        }
+        if (
+          typeof key !== 'string' ||
+          !/^[A-Za-z][\w-]{0,63}$/.test(key) ||
+          key.startsWith('extract_') ||
+          reserved.has(key as Reserved)
+        ) {
+          return;
+        }
+        return (args: Record<string, unknown>, options?: ExtractOptions<T>) =>
+          target.#method(key, args, options);
+      },
+    });
+  }
+
+  async #method(name: string, args: Record<string, unknown>, options: ExtractOptions<T> = {}) {
+    if (options.onItems || hasRunHandlers(options)) {
+      const { limit, ...rest } = args;
+      const nested =
+        rest.fields &&
+        typeof rest.fields === 'object' &&
+        ['limit', 'waitMs', 'proxy', 'onItems'].some((key) =>
+          Object.hasOwn(rest.fields as object, key)
+        );
+      const input = name === 'urls' ? args : { [name]: nested ? rest.fields : rest, limit };
+      const run: (input: Input, options: ExtractOptions<T>) => Promise<ExtractResult<T>> =
+        this.extract.bind(this);
+      return run(input as Input, options);
+    }
+    const { result, cost } = await this.#client.call<ExtractionResult<T>>(
+      'POST',
+      this.path + '/' + name,
+      args,
+      options.signal
+    );
+    return { items: result.map((row) => row.data), records: result, cost };
   }
 
   get path() {

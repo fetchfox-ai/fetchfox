@@ -56,21 +56,31 @@ for (const { name, description, inputSchemas, schema, url } of catalog) {
       doc +
       '\n   */\n  ' +
       alias +
-      ': Bot<' +
+      ': MethodBot<' +
       type(schema) +
-      ', BotInput<{ ' +
+      ', { ' +
       modes.join('; ') +
-      ' }>>;'
+      ' }>;'
   );
   if (alias !== name) bots.push('  ' + quote(name) + ': OfficialBots[' + quote(alias) + '];');
+}
+for (const [legacy, slug] of Object.entries({ 'x-posts': 'x-twitter', 'reddit-posts': 'reddit' })) {
+  if (!catalog.some((bot) => bot.name === slug)) {
+    continue;
+  }
+  for (const alias of [legacy, legacy.replace(/-([a-z])/g, (_, c) => c.toUpperCase())]) {
+    aliases[alias] = slug;
+    bots.push('  ' + quote(alias) + ': OfficialBots[' + quote(slug) + '];');
+  }
 }
 writeFileSync(
   new URL('../src/generated.ts', import.meta.url),
   [
     '// Generated from the FetchFox bot catalog by scripts/generate.mjs.',
-    "import type { Bot } from './bot.js';",
+    "import type { Bot, InputMethods } from './bot.js';",
     "import type { BotInput } from './build.js';",
     '',
+    'type MethodBot<T,M> = Bot<T,BotInput<M>> & InputMethods<T,M>;',
     'export const aliases: Record<string, string> = ' + JSON.stringify(aliases, null, 2) + ';',
     '',
     'export type OfficialBots = {',

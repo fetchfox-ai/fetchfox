@@ -4,10 +4,10 @@ Build and run web scraping bots from JavaScript or TypeScript. Get plain rows fo
 
 ## Install
 
-Use Node.js 22.12 or newer. Install the [v2 package](https://github.com/fetchfox-ai/fetchfox/releases/tag/v2.0.0) and set `FETCHFOX_API_KEY` in your server environment. Get a key from [FetchFox](https://fetchfox.ai/). Builds and live extractions use credits.
+Use Node.js 22.12 or newer. Install the [v2 package](https://github.com/fetchfox-ai/fetchfox/releases/tag/v2.1.0) and set `FETCHFOX_API_KEY` in your server environment. Get a key from [FetchFox](https://fetchfox.ai/). Builds and live extractions use credits.
 
 ```sh
-npm install https://github.com/fetchfox-ai/fetchfox/releases/download/v2.0.0/fetchfox-sdk-2.0.0.tgz
+npm install https://github.com/fetchfox-ai/fetchfox/releases/download/v2.1.0/fetchfox-sdk-2.1.0.tgz
 ```
 
 ## Run an existing bot
@@ -25,7 +25,18 @@ console.table(items);
 console.log(records[0]?.citations, cost.usd);
 ```
 
-The SDK includes typed inputs, results and examples for 50 [official bots](https://fetchfox.ai/bots/fox). Use a bot's exact name for user-created bots. For names that collide with client methods or JavaScript properties, use the full path.
+Each input mode also has a method. Pass its fields directly, with an optional limit. The methods return the same items, records and cost as `extract` and support the same streaming options.
+
+```js
+const posts = await client.fox.reddit.subreddit({ subreddit: 'pics', sort: 'new', limit: 5 });
+const profile = await client.fox.xTwitterUsers.profile({ handle: 'NASA' });
+const timeline = await client.fox.xTwitter.profiles({ twitterHandles: ['NASA'], limit: 5 });
+const links = await client.fox.reddit.urls({ urls: ['https://www.reddit.com/r/pics/'], limit: 5 });
+```
+
+For X (twitter), `client.fox.xTwitter` and `client.fox['x-twitter']` select the same bot. The earlier names `xPosts` and `redditPosts` still work.
+
+The SDK includes typed inputs, results and examples for 54 [official bots](https://fetchfox.ai/bots/fox). Use a bot's exact name for user-created bots. For names that collide with client methods or JavaScript properties, use the full path.
 
 ```js
 client.fox.githubTrending

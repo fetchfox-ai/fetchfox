@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { start } from './reuse.js';
-import { Bot } from './bot.js';
+import { Bot, type InputMethods } from './bot.js';
 import type { Client } from './client.js';
 import { connectBuildStream, type BuildStreamMessage } from './client/connectBuildStream.js';
 
@@ -142,5 +142,5 @@ export async function build<S extends Schema, I extends InputSchemas, F extends 
   } else if (response.status !== 'idle') {
     throw new Error('Missing build stream');
   }
-  return bot;
+  return bot as typeof bot & InputMethods<Output<S>, Modes<I, F>>;
 }
